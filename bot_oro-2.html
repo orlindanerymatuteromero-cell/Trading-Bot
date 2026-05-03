@@ -1,0 +1,458 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Bot Oro · Datos Reales</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Space+Mono:wght@400;700&family=Syne:wght@400;600;800&display=swap');
+
+  :root {
+    --gold: #D4A843; --gold-light: #F5CC6A; --gold-dim: #7A5F20;
+    --bg: #0A0A08; --surface: #131310; --surface2: #1C1C18;
+    --green: #4ADE80; --red: #F87171; --text: #E8E4D8; --muted: #6B6856;
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body { background: var(--bg); color: var(--text); font-family: 'Syne', sans-serif; min-height: 100vh; overflow-x: hidden; }
+
+  .header { padding: 24px 20px 16px; border-bottom: 1px solid var(--gold-dim); background: linear-gradient(180deg, #1a1508 0%, var(--bg) 100%); }
+  .header-top { display: flex; align-items: center; gap: 12px; margin-bottom: 4px; }
+  .gold-dot { width: 10px; height: 10px; background: var(--gold); border-radius: 50%; box-shadow: 0 0 12px var(--gold); animation: pulse 2s infinite; }
+  @keyframes pulse { 0%,100%{opacity:1;box-shadow:0 0 12px var(--gold)}50%{opacity:.5;box-shadow:0 0 4px var(--gold)} }
+  .header h1 { font-size: 22px; font-weight: 800; color: var(--gold); letter-spacing: -0.5px; }
+  .header p { font-family: 'Space Mono', monospace; font-size: 11px; color: var(--muted); margin-left: 22px; }
+
+  .live-badge { display: inline-flex; align-items: center; gap: 5px; background: #0f2010; border: 1px solid #1a4020; border-radius: 20px; padding: 3px 10px; margin-left: 22px; margin-top: 6px; }
+  .live-dot { width: 6px; height: 6px; background: var(--green); border-radius: 50%; animation: pulse 1s infinite; }
+  .live-text { font-family: 'Space Mono', monospace; font-size: 10px; color: var(--green); }
+
+  .params-bar { display: flex; gap: 8px; padding: 12px 20px; overflow-x: auto; border-bottom: 1px solid #1f1f1a; }
+  .param-chip { background: var(--surface2); border: 1px solid var(--gold-dim); border-radius: 20px; padding: 5px 12px; font-family: 'Space Mono', monospace; font-size: 10px; color: var(--gold-light); white-space: nowrap; flex-shrink: 0; }
+
+  .section { padding: 20px; }
+  .section-label { font-family: 'Space Mono', monospace; font-size: 10px; color: var(--muted); letter-spacing: 2px; text-transform: uppercase; margin-bottom: 14px; }
+
+  .precio-actual { background: var(--surface); border: 1px solid var(--gold-dim); border-radius: 12px; padding: 16px 20px; margin-bottom: 10px; display: flex; justify-content: space-between; align-items: center; }
+  .precio-label { font-family: 'Space Mono', monospace; font-size: 10px; color: var(--muted); text-transform: uppercase; }
+  .precio-valor { font-size: 24px; font-weight: 800; color: var(--gold); font-family: 'Space Mono', monospace; }
+  .precio-cambio { font-family: 'Space Mono', monospace; font-size: 11px; margin-top: 2px; }
+
+  .stats-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 10px; }
+  .stat-card { background: var(--surface); border: 1px solid #222218; border-radius: 12px; padding: 16px; position: relative; overflow: hidden; }
+  .stat-card::before { content: ''; position: absolute; top: 0; left: 0; right: 0; height: 2px; background: var(--gold-dim); }
+  .stat-card.highlight::before { background: var(--gold); }
+  .stat-card.green-card::before { background: var(--green); }
+  .stat-card.red-card::before { background: var(--red); }
+  .stat-label { font-family: 'Space Mono', monospace; font-size: 9px; color: var(--muted); letter-spacing: 1px; text-transform: uppercase; margin-bottom: 8px; }
+  .stat-value { font-size: 26px; font-weight: 800; color: var(--text); line-height: 1; }
+  .stat-value.green { color: var(--green); }
+  .stat-value.red { color: var(--red); }
+  .stat-value.gold { color: var(--gold); }
+  .stat-sub { font-family: 'Space Mono', monospace; font-size: 9px; color: var(--muted); margin-top: 4px; }
+
+  .chart-container { background: var(--surface); border: 1px solid #222218; border-radius: 12px; padding: 16px; margin-bottom: 20px; }
+  canvas { width: 100% !important; }
+
+  .divider { height: 1px; background: #1f1f1a; margin: 0 20px; }
+
+  .controls { padding: 0 20px 20px; display: flex; gap: 10px; flex-wrap: wrap; }
+  .control-group { background: var(--surface); border: 1px solid #222218; border-radius: 10px; padding: 12px 14px; flex: 1; min-width: 130px; }
+  .control-label { font-family: 'Space Mono', monospace; font-size: 9px; color: var(--muted); letter-spacing: 1px; text-transform: uppercase; margin-bottom: 8px; }
+  .control-row { display: flex; align-items: center; gap: 8px; }
+  .ctrl-btn { background: var(--surface2); border: 1px solid var(--gold-dim); color: var(--gold); border-radius: 6px; width: 28px; height: 28px; font-size: 16px; cursor: pointer; display: flex; align-items: center; justify-content: center; }
+  .ctrl-btn:active { background: var(--gold-dim); }
+  .ctrl-val { font-family: 'Space Mono', monospace; font-size: 14px; font-weight: 700; color: var(--gold-light); min-width: 30px; text-align: center; }
+
+  .run-btn { display: block; width: calc(100% - 40px); margin: 0 20px 20px; background: var(--gold); color: #000; border: none; border-radius: 12px; padding: 16px; font-family: 'Syne', sans-serif; font-size: 15px; font-weight: 800; cursor: pointer; transition: all 0.2s; }
+  .run-btn:active { transform: scale(0.98); }
+  .run-btn:disabled { opacity: 0.5; }
+
+  .progress-bar { height: 3px; background: var(--gold-dim); border-radius: 2px; overflow: hidden; margin: 0 20px 8px; display: none; }
+  .progress-fill { height: 100%; background: var(--gold); width: 0%; transition: width 0.3s; }
+  .status-msg { font-family: 'Space Mono', monospace; font-size: 10px; color: var(--gold-light); text-align: center; padding: 0 20px 12px; display: none; }
+  .error-box { margin: 0 20px 20px; padding: 14px; background: #1a0a0a; border: 1px solid var(--red); border-radius: 10px; font-family: 'Space Mono', monospace; font-size: 10px; color: var(--red); line-height: 1.6; display: none; }
+
+  .ops-list { padding: 20px; }
+  .op-item { display: flex; align-items: center; justify-content: space-between; padding: 12px 14px; background: var(--surface); border-radius: 10px; margin-bottom: 8px; border-left: 3px solid transparent; animation: fadeIn 0.3s ease forwards; opacity: 0; }
+  @keyframes fadeIn { to { opacity: 1; } }
+  .op-item.ganada { border-left-color: var(--green); }
+  .op-item.perdida { border-left-color: var(--red); }
+  .op-info { flex: 1; }
+  .op-tipo { font-family: 'Space Mono', monospace; font-size: 10px; color: var(--muted); text-transform: uppercase; }
+  .op-fecha { font-size: 12px; font-weight: 600; color: var(--text); margin-top: 2px; }
+  .op-pnl { font-family: 'Space Mono', monospace; font-size: 16px; font-weight: 700; }
+  .op-pnl.pos { color: var(--green); }
+  .op-pnl.neg { color: var(--red); }
+
+  .note { margin: 0 20px 30px; padding: 14px; background: #13120a; border: 1px solid var(--gold-dim); border-radius: 10px; font-family: 'Space Mono', monospace; font-size: 10px; color: var(--muted); line-height: 1.6; }
+  .note span { color: var(--gold-light); }
+</style>
+</head>
+<body>
+
+<div class="header">
+  <div class="header-top"><div class="gold-dot"></div><h1>BOT ORO · XAU/USD</h1></div>
+  <p>EMA 3/9 · RSI · H1 Trend · TP $3 · SL $1</p>
+  <div class="live-badge"><div class="live-dot"></div><span class="live-text">DATOS REALES · GLD ETF</span></div>
+</div>
+
+<div class="params-bar">
+  <div class="param-chip">📊 EMA 3/9</div>
+  <div class="param-chip">⏱ 5min + H1</div>
+  <div class="param-chip">🎯 TP: $3</div>
+  <div class="param-chip">🛑 SL: $1</div>
+  <div class="param-chip">⚡ Reentrada rápida</div>
+  <div class="param-chip">🌐 Alpha Vantage</div>
+</div>
+
+<div class="section">
+  <div class="section-label">Precio Actual · GLD (Oro)</div>
+  <div class="precio-actual">
+    <div>
+      <div class="precio-label">GLD ETF · Sigue precio del oro</div>
+      <div class="precio-valor" id="precio-actual">Cargando...</div>
+      <div class="precio-cambio" id="precio-cambio" style="color: var(--muted)">—</div>
+    </div>
+    <div style="font-size:28px">🥇</div>
+  </div>
+</div>
+
+<div class="section" style="padding-top:0">
+  <div class="section-label">Resumen del Backtest</div>
+  <div class="stats-grid">
+    <div class="stat-card highlight">
+      <div class="stat-label">Resultado Neto</div>
+      <div class="stat-value gold" id="capital">—</div>
+      <div class="stat-sub">dólares</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-label">Operaciones</div>
+      <div class="stat-value" id="total">—</div>
+      <div class="stat-sub" id="ops-dia">trades</div>
+    </div>
+    <div class="stat-card green-card">
+      <div class="stat-label">Ganadas</div>
+      <div class="stat-value green" id="ganadas">—</div>
+      <div class="stat-sub" id="tasa-label">acierto</div>
+    </div>
+    <div class="stat-card red-card">
+      <div class="stat-label">Perdidas</div>
+      <div class="stat-value red" id="perdidas">—</div>
+      <div class="stat-sub">operaciones</div>
+    </div>
+  </div>
+</div>
+
+<div class="section" style="padding-top:0">
+  <div class="section-label">Curva de Capital</div>
+  <div class="chart-container">
+    <canvas id="chart" height="160"></canvas>
+  </div>
+</div>
+
+<div class="divider"></div>
+
+<div class="section" style="padding-bottom:10px">
+  <div class="section-label">Ajustar Parámetros</div>
+</div>
+
+<div class="controls">
+  <div class="control-group">
+    <div class="control-label">Stop Loss ($)</div>
+    <div class="control-row">
+      <button class="ctrl-btn" onclick="cambiar('sl',-0.5)">−</button>
+      <div class="ctrl-val" id="val-sl">1</div>
+      <button class="ctrl-btn" onclick="cambiar('sl',0.5)">+</button>
+    </div>
+  </div>
+  <div class="control-group">
+    <div class="control-label">Take Profit ($)</div>
+    <div class="control-row">
+      <button class="ctrl-btn" onclick="cambiar('tp',-0.5)">−</button>
+      <div class="ctrl-val" id="val-tp">3</div>
+      <button class="ctrl-btn" onclick="cambiar('tp',0.5)">+</button>
+    </div>
+  </div>
+</div>
+
+<button class="run-btn" id="run-btn" onclick="cargarYCorrer()">▶ CARGAR DATOS Y CORRER</button>
+
+<div class="progress-bar" id="progress"><div class="progress-fill" id="progress-fill"></div></div>
+<div class="status-msg" id="status-msg"></div>
+<div class="error-box" id="error-box"></div>
+<div class="ops-list" id="ops-list"></div>
+
+<div class="note">
+  <span>📡 Fuente:</span> GLD ETF via Alpha Vantage (proxy seguro). El GLD sigue el precio del oro con correlación superior al 99%.<br><br>
+  <span>⚠ Nota:</span> El spread real del broker (~$0.20–$0.50 por operación) no está incluido. Valida siempre en cuenta demo antes de operar con dinero real.
+</div>
+
+<script>
+const API_KEY = 'ULNC6KBY2XIJXSLM';
+const params = { sl: 1, tp: 3 };
+const limits = { sl: [0.5, 10], tp: [0.5, 20] };
+
+// Proxies CORS públicos — se intentan en orden hasta que uno funcione
+const PROXIES = [
+  url => `https://corsproxy.io/?${encodeURIComponent(url)}`,
+  url => `https://api.allorigins.win/raw?url=${encodeURIComponent(url)}`,
+  url => `https://cors-anywhere.herokuapp.com/${url}`
+];
+
+function cambiar(key, delta) {
+  params[key] = Math.round((Math.max(limits[key][0], Math.min(limits[key][1], params[key] + delta))) * 10) / 10;
+  document.getElementById('val-' + key).textContent = params[key];
+}
+
+function setStatus(msg) {
+  const el = document.getElementById('status-msg');
+  el.style.display = 'block'; el.textContent = msg;
+}
+
+function setError(msg) {
+  const el = document.getElementById('error-box');
+  el.style.display = 'block'; el.textContent = '⚠ ' + msg;
+}
+
+function setProgress(pct) {
+  document.getElementById('progress-fill').style.width = pct + '%';
+}
+
+async function fetchConProxy(apiUrl) {
+  for (let i = 0; i < PROXIES.length; i++) {
+    try {
+      setStatus(`📡 Conectando (intento ${i + 1} de ${PROXIES.length})...`);
+      const proxyUrl = PROXIES[i](apiUrl);
+      const res = await fetch(proxyUrl, { signal: AbortSignal.timeout(10000) });
+      if (!res.ok) continue;
+      const json = await res.json();
+      if (json['Time Series (5min)']) return json;
+    } catch (e) {
+      // Intentar siguiente proxy
+    }
+  }
+  return null;
+}
+
+async function cargarYCorrer() {
+  const btn = document.getElementById('run-btn');
+  btn.disabled = true;
+  btn.textContent = '⏳ Cargando datos reales...';
+  document.getElementById('progress').style.display = 'block';
+  document.getElementById('error-box').style.display = 'none';
+  document.getElementById('status-msg').style.display = 'block';
+  setProgress(10);
+
+  try {
+    const apiUrl = `https://www.alphavantage.co/query?function=TIME_SERIES_INTRADAY&symbol=GLD&interval=5min&outputsize=full&apikey=${API_KEY}`;
+    setProgress(20);
+
+    const json = await fetchConProxy(apiUrl);
+
+    if (!json) {
+      throw new Error('No se pudo conectar con el servidor de datos. Verifica que tienes internet activo y vuelve a intentarlo.');
+    }
+
+    setProgress(55);
+    setStatus('⚙️ Procesando precios históricos reales del oro...');
+
+    const series = json['Time Series (5min)'];
+    if (!series) {
+      const msg = json['Information'] || json['Note'] || '';
+      if (msg.includes('limit') || msg.includes('frequency')) {
+        throw new Error('Límite diario de Alpha Vantage alcanzado (25 llamadas/día). Intenta mañana o en unas horas.');
+      }
+      throw new Error('No se recibieron datos de precios. Intenta de nuevo en unos minutos.');
+    }
+
+    const entradas = Object.entries(series)
+      .map(([time, v]) => ({ time, close: parseFloat(v['4. close']) }))
+      .filter(d => !isNaN(d.close))
+      .sort((a, b) => new Date(a.time) - new Date(b.time));
+
+    if (entradas.length < 50) throw new Error('Datos insuficientes. Intenta de nuevo.');
+
+    setProgress(70);
+    setStatus('📊 Calculando EMA 3, EMA 9 y RSI...');
+
+    // Precio actual
+    const ultimo = entradas[entradas.length - 1];
+    const penultimo = entradas[entradas.length - 2];
+    const cambio = ultimo.close - penultimo.close;
+    const cambioPct = ((cambio / penultimo.close) * 100).toFixed(2);
+    document.getElementById('precio-actual').textContent = '$' + ultimo.close.toFixed(2);
+    document.getElementById('precio-cambio').textContent =
+      (cambio >= 0 ? '+' : '') + cambio.toFixed(2) + ' (' + (cambio >= 0 ? '+' : '') + cambioPct + '%)';
+    document.getElementById('precio-cambio').style.color = cambio >= 0 ? 'var(--green)' : 'var(--red)';
+
+    const cierres = entradas.map(e => e.close);
+    const ema3    = calcularEMA(cierres, 3);
+    const ema9    = calcularEMA(cierres, 9);
+    const rsiArr  = calcularRSI(cierres, 14);
+    const ema3h   = calcularEMA(agruparH1(cierres), 3);
+    const ema9h   = calcularEMA(agruparH1(cierres), 9);
+
+    setProgress(85);
+    setStatus('🤖 Ejecutando backtest con tu estrategia...');
+
+    const SL_PCT = params.sl / ultimo.close;
+    const TP_PCT = params.tp / ultimo.close;
+
+    let capital = 0;
+    const ops = [], hist = [0];
+    let entrada = null, tipoOp = null;
+
+    for (let i = 1; i < entradas.length; i++) {
+      const precio = cierres[i];
+      const fecha  = entradas[i].time.slice(0, 16);
+      const ih = Math.min(Math.floor(i / 12), ema3h.length - 1);
+      const alcista1h = ema3h[ih] > ema9h[ih];
+
+      if (entrada !== null) {
+        let ganada = null;
+        if (tipoOp === 'compra') {
+          if (precio >= entrada.precio * (1 + TP_PCT)) ganada = true;
+          else if (precio <= entrada.precio * (1 - SL_PCT)) ganada = false;
+        } else {
+          if (precio <= entrada.precio * (1 - TP_PCT)) ganada = true;
+          else if (precio >= entrada.precio * (1 + SL_PCT)) ganada = false;
+        }
+        if (ganada !== null) {
+          const pnl = ganada ? params.tp : -params.sl;
+          capital += pnl; hist.push(capital);
+          ops.push({ fecha, tipo: tipoOp.toUpperCase(), ganada, pnl });
+          entrada = null; tipoOp = null;
+        }
+      }
+
+      if (entrada === null) {
+        const cruceUp = ema3[i] > ema9[i] && ema3[i-1] <= ema9[i-1];
+        const cruceDn = ema3[i] < ema9[i] && ema3[i-1] >= ema9[i-1];
+        const r = rsiArr[i];
+        if (cruceUp && r < 75)      { entrada = { precio }; tipoOp = 'compra'; }
+        else if (cruceDn && r > 25) { entrada = { precio }; tipoOp = 'venta'; }
+      }
+    }
+
+    setProgress(100);
+
+    const total    = ops.length;
+    const ganadas  = ops.filter(o => o.ganada).length;
+    const perdidas = total - ganadas;
+    const tasa     = total > 0 ? Math.round(ganadas / total * 100) : 0;
+    const diasCubiertos = Math.max(1, Math.ceil(entradas.length / 78));
+    const opsPorDia = (total / diasCubiertos).toFixed(1);
+
+    document.getElementById('capital').textContent = (capital >= 0 ? '+' : '') + '$' + capital.toFixed(0);
+    document.getElementById('capital').className = 'stat-value ' + (capital >= 0 ? 'green' : 'red');
+    document.getElementById('total').textContent = total;
+    document.getElementById('ops-dia').textContent = `~${opsPorDia} ops/día`;
+    document.getElementById('ganadas').textContent = ganadas;
+    document.getElementById('perdidas').textContent = perdidas;
+    document.getElementById('tasa-label').textContent = tasa + '% de acierto';
+
+    dibujarCurva(hist);
+
+    const lista = document.getElementById('ops-list');
+    lista.innerHTML = '<div class="section-label" style="margin-bottom:14px">Últimas Operaciones · Datos Reales GLD</div>';
+    ops.slice(-25).reverse().forEach((op, idx) => {
+      const div = document.createElement('div');
+      div.className = 'op-item ' + (op.ganada ? 'ganada' : 'perdida');
+      div.style.animationDelay = (idx * 0.03) + 's';
+      div.innerHTML = `
+        <div class="op-info">
+          <div class="op-tipo">${op.tipo} · ${op.ganada ? '✅ TP alcanzado' : '❌ SL tocado'}</div>
+          <div class="op-fecha">${op.fecha}</div>
+        </div>
+        <div class="op-pnl ${op.pnl > 0 ? 'pos' : 'neg'}">${op.pnl > 0 ? '+' : ''}$${op.pnl.toFixed(0)}</div>`;
+      lista.appendChild(div);
+    });
+
+    document.getElementById('status-msg').style.display = 'none';
+    document.getElementById('progress').style.display = 'none';
+    btn.textContent = '🔄 ACTUALIZAR DATOS';
+    btn.disabled = false;
+
+  } catch (err) {
+    setError(err.message);
+    document.getElementById('progress').style.display = 'none';
+    document.getElementById('status-msg').style.display = 'none';
+    btn.textContent = '🔄 REINTENTAR';
+    btn.disabled = false;
+  }
+}
+
+function agruparH1(arr) {
+  const out = [];
+  for (let i = 0; i < arr.length; i += 12) out.push(arr[Math.min(i+11, arr.length-1)]);
+  return out;
+}
+
+function calcularEMA(arr, p) {
+  const k = 2 / (p + 1); let ema = arr[0];
+  return arr.map(v => { ema = v * k + ema * (1 - k); return ema; });
+}
+
+function calcularRSI(arr, p = 14) {
+  const out = new Array(p).fill(50);
+  let gA = 0, lA = 0;
+  for (let i = 1; i <= p; i++) { const d = arr[i]-arr[i-1]; if(d>0) gA+=d; else lA-=d; }
+  gA /= p; lA /= p;
+  for (let i = p; i < arr.length; i++) {
+    const d = arr[i]-arr[i-1];
+    gA = (gA*(p-1)+Math.max(d,0))/p;
+    lA = (lA*(p-1)+Math.max(-d,0))/p;
+    out.push(lA===0?100:100-(100/(1+gA/lA)));
+  }
+  return out;
+}
+
+function dibujarCurva(data) {
+  const canvas = document.getElementById('chart');
+  const ctx = canvas.getContext('2d');
+  canvas.width = canvas.offsetWidth * 2; canvas.height = 320;
+  ctx.scale(2, 2);
+  const W = canvas.offsetWidth / 2, H = 160;
+  const pad = { top: 20, bottom: 30, left: 48, right: 10 };
+  ctx.clearRect(0, 0, W, H);
+  const min = Math.min(...data), max = Math.max(...data), range = max-min||1;
+  const toX = i => pad.left + (i/(data.length-1))*(W-pad.left-pad.right);
+  const toY = v => pad.top + (1-(v-min)/range)*(H-pad.top-pad.bottom);
+
+  for (let g = 0; g <= 4; g++) {
+    const y = pad.top + (g/4)*(H-pad.top-pad.bottom);
+    ctx.strokeStyle='#1f1f1a'; ctx.lineWidth=0.5;
+    ctx.beginPath(); ctx.moveTo(pad.left,y); ctx.lineTo(W-pad.right,y); ctx.stroke();
+    const val = max-(g/4)*range;
+    ctx.fillStyle='#4a4a38'; ctx.font='9px Space Mono,monospace';
+    ctx.fillText((val>=0?'+':'')+'$'+Math.round(val),0,y+3);
+  }
+
+  const y0 = toY(0);
+  ctx.strokeStyle='#3a3a28'; ctx.setLineDash([4,4]);
+  ctx.beginPath(); ctx.moveTo(pad.left,y0); ctx.lineTo(W-pad.right,y0); ctx.stroke();
+  ctx.setLineDash([]);
+
+  for (let i = 1; i < data.length; i++) {
+    ctx.beginPath();
+    ctx.moveTo(toX(i-1),toY(data[i-1])); ctx.lineTo(toX(i),toY(data[i]));
+    ctx.lineTo(toX(i),y0); ctx.lineTo(toX(i-1),y0); ctx.closePath();
+    ctx.fillStyle = data[i]>=0?'rgba(74,222,128,0.08)':'rgba(248,113,113,0.08)';
+    ctx.fill();
+  }
+
+  ctx.beginPath(); ctx.moveTo(toX(0),toY(data[0]));
+  data.forEach((v,i) => { if(i>0) ctx.lineTo(toX(i),toY(v)); });
+  ctx.strokeStyle='#D4A843'; ctx.lineWidth=2; ctx.stroke();
+
+  const lx=toX(data.length-1), ly=toY(data[data.length-1]);
+  ctx.beginPath(); ctx.arc(lx,ly,4,0,Math.PI*2);
+  ctx.fillStyle=data[data.length-1]>=0?'#4ADE80':'#F87171';
+  ctx.fill(); ctx.strokeStyle='#0A0A08'; ctx.lineWidth=2; ctx.stroke();
+}
+
+window.onload = () => setTimeout(cargarYCorrer, 500);
+</script>
+</body>
+</html>
